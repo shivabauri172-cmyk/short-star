@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ShortStar</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+    body { background: #0b0614; color: #fff; padding-bottom: 70px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: #130b24; position: sticky; top: 0; z-index: 10; }
+    .logo { font-size: 20px; font-weight: bold; color: #facc15; }
+    .section { display: none; padding: 20px; }
+    .section.active { display: block; }
+    
+    /* Create Studio Box */
+    .studio-card { background: linear-gradient(135deg, #4c1d95, #7e22ce); border-radius: 20px; padding: 30px 20px; text-align: center; margin-bottom: 20px; }
+    .btn-primary { background: #facc15; color: #000; border: none; padding: 12px 24px; border-radius: 25px; font-weight: bold; font-size: 16px; margin-top: 15px; cursor: pointer; }
+    .btn-danger { background: #ef4444; color: #fff; border: none; padding: 12px 24px; border-radius: 25px; font-weight: bold; font-size: 16px; margin-top: 10px; cursor: pointer; }
+    .grid-tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .tool-box { background: #1a1030; border: 1px solid #3b236b; padding: 18px; border-radius: 14px; text-align: center; cursor: pointer; }
+    
+    /* Video Feed */
+    .video-card { background: #160d29; border-radius: 16px; overflow: hidden; margin-bottom: 20px; border: 1px solid #2e1a54; }
+    video { width: 100%; max-height: 450px; background: #000; display: block; }
+    .video-info { padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Bottom Navigation */
+    .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #130b24; display: flex; justify-content: space-around; align-items: center; padding: 10px 0; border-top: 1px solid #2a184d; }
+    .nav-item { color: #9ca3af; font-size: 12px; text-align: center; cursor: pointer; }
+    .nav-item.active { color: #facc15; font-weight: bold; }
+    .plus-btn { background: #9333ea; color: #fff; width: 45px; height: 45px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">★ ShortStar</div>
+    <div>🔍</div>
+  </header>
+
+  <!-- 1. HOME FEED SECTION -->
+  <div id="homeSection" class="section active">
+    <h3 style="margin-bottom: 15px;">Trending Shorts</h3>
+    <div id="videoFeed">
+      <p id="emptyMsg" style="color: #9ca3af; text-align: center; margin-top: 40px;">Abhi koi video nahi hai. Niche '+' par click karke apna pehla video banayein!</p>
+    </div>
+  </div>
+
+  <!-- 2. CREATE STUDIO SECTION -->
+  <div id="createSection" class="section">
+    <h2 style="margin-bottom: 15px;">Create Studio</h2>
+
+    <!-- Live Camera Container -->
+    <div id="cameraBox" style="display: none; margin-bottom: 20px; text-align: center;">
+      <video id="liveCamera" autoplay playsinline muted style="border-radius: 16px;"></video>
+      <button id="stopBtn" class="btn-danger" onclick="stopRecording()">⏹️ Stop & Post Video</button>
+    </div>
+
+    <!-- Main Banner -->
+    <div id="studioBanner" class="studio-card">
+      <div style="font-size: 40px; margin-bottom: 10px;">🎬</div>
+      <h3>Create amazing short videos</h3>
+      <button class="btn-primary" onclick="startRecording()">🔴 Start Recording</button>
+    </div>
+
+    <!-- Tools -->
+    <div class="grid-tools">
+      <div class="tool-box" onclick="document.getElementById('fileInput').click()">
+        <div style="font-size: 22px;">⬆️</div>
+        <p style="margin-top: 6px;">Upload Video</p>
+      </div>
+      <div class="tool-box" onclick="alert('Photo to Video feature jald hi aa raha hai!')">
+        <div style="font-size: 22px;">🖼️</div>
+        <p style="margin-top: 6px;">Photo to Video</p>
+      </div>
+    </div>
+
+    <input type="file" id="fileInput" accept="video/*" style="display: none;" onchange="uploadFromGallery(event)" />
+  </div>
+
+  <!-- 3. PROFILE SECTION -->
+  <div id="profileSection" class="section">
+    <h2>My Profile</h2>
+    <p style="color: #9ca3af; margin-top: 10px;">@shortstar_creator</p>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="switchTab('homeSection', this)">🏠<br>Home</div>
+    <div class="nav-item" onclick="switchTab('homeSection', this)">🧭<br>Discover</div>
+    <div class="plus-btn" onclick="switchTab('createSection', this)">+</div>
+    <div class="nav-item" onclick="alert('Inbox abhi khali hai')">💬<br>Inbox</div>
+    <div class="nav-item" onclick="switchTab('profileSection', this)">👤<br>Profile</div>
+  </div>
+
+  <script>
+    let stream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    function switchTab(sectionId, el) {
+      document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+      document.getElementById(sectionId).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      if (el && el.classList.contains('nav-item')) el.classList.add('active');
+    }
+
+    async function startRecording() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
+        const videoEl = document.getElementById('liveCamera');
+        videoEl.srcObject = stream;
+
+        document.getElementById('studioBanner').style.display = 'none';
+        document.getElementById('cameraBox').style.display = 'block';
+
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: 'video/webm' });
+          const videoURL = URL.createObjectURL(blob);
+          addVideoToFeed(videoURL, "Recorded with ShortStar Camera");
+        };
+        mediaRecorder.start();
+      } catch (err) {
+        alert("Camera Permission Error: Settings mein jakar Camera aur Mic permission allow karein.");
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder) mediaRecorder.stop();
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      document.getElementById('cameraBox').style.display = 'none';
+      document.getElementById('studioBanner').style.display = 'block';
+    }
+
+    function uploadFromGallery(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const videoURL = URL.createObjectURL(file);
+      addVideoToFeed(videoURL, file.name);
+    }
+
+    function addVideoToFeed(url, title) {
+      const emptyMsg = document.getElementById('emptyMsg');
+      if (emptyMsg) emptyMsg.remove();
+
+      const feed = document.getElementById('videoFeed');
+      const card = document.createElement('div');
+      card.className = 'video-card';
+      card.innerHTML = `
+        <video src="${url}" controls loop playsinline></video>
+        <div class="video-info">
+          <span>🎬 ${title}</span>
+          <button onclick="this.innerText='❤️ Liked'" style="background:none; border:none; color:#facc15; font-size:15px;">🤍 Like</button>
+        </div>
+      `;
+      feed.prepend(card);
+      alert("Video successfully post ho gaya!");
+      switchTab('homeSection', document.querySelector('.nav-item'));
+    }
+  </script>
+</body>
+</html>
