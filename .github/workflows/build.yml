@@ -14,6 +14,7 @@ jobs:
           java-version: '17'
       - name: Setup and Build
         run: |
+          rm -f package.json capacitor.config.json
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir -p www && cp index.html www/index.html
