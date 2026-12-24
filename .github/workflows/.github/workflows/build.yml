@@ -1,0 +1,3 @@
+      - name: Add Camera & Mic Permissions
+        run: |
+          sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
